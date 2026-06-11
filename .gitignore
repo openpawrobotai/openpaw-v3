@@ -1,0 +1,32 @@
+# Claude Code metadata
+.claude/
+
+# Nested git repos (have their own version control)
+PAWME_FIRMWARE/
+Test Firmwares/i2c_sensors_data_test_code/i2c_sensors_data/
+
+# Build output
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+build/
+.build/
+
+# IDE files
+.vscode/
+*.code-workspace
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~

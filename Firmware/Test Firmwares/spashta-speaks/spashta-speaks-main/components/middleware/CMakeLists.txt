@@ -1,0 +1,1 @@
+idf_component_register(REQUIRES audio-middleware arduino-esp32 sd-card wifi rfid rotary-encoder display battery)

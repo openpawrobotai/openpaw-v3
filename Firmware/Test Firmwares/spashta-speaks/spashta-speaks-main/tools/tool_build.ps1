@@ -1,0 +1,1 @@
+pyinstaller --onefile --noconsole --name RFIDWriter rfid_tool.py
