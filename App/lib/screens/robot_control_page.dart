@@ -26,6 +26,8 @@ class RobotControlPage extends StatefulWidget {
 class _RobotControlPageState extends State<RobotControlPage> {
   String? _robotIp;
     bool _isSearching = true;
+  bool _online = true;     // robot reachable? (drops after repeated status failures)
+  int _statusFails = 0;
 
   /* Status */
   int _distance = 0;
@@ -120,6 +122,57 @@ class _RobotControlPageState extends State<RobotControlPage> {
     );
   }
 
+  /// Shown over the camera area when the saved robot can't be reached, instead
+  /// of dumping a raw stream exception. Offers retry + re-provision.
+  Widget _offlineOverlay() {
+    return Positioned.fill(
+      child: Container(
+        color: Colors.black.withOpacity(0.85),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.wifi_off, color: Colors.white54, size: 48),
+            const SizedBox(height: 16),
+            const Text(
+              "Can't reach your robot",
+              style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "It may be powered off, or on a different Wi-Fi network "
+              "(last seen at ${_robotIp ?? 'unknown'}).",
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () { setState(() { _statusFails = 0; _online = true; }); _fetchStatus(); },
+                  icon: const Icon(Icons.refresh, color: Colors.white),
+                  label: const Text('Retry', style: TextStyle(color: Colors.white)),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _reprovision,
+                  icon: const Icon(Icons.wifi),
+                  label: const Text('Set up Wi-Fi again'),
+                ),
+                TextButton(
+                  onPressed: _forgetRobot,
+                  child: const Text('Forget', style: TextStyle(color: Colors.white70)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /* ==================== CONNECTION ==================== */
 
     Future<void> _checkWifiAndConnect() async {
@@ -182,6 +235,8 @@ class _RobotControlPageState extends State<RobotControlPage> {
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         setState(() {
+          _statusFails = 0;
+          _online = true;
           _distance = data['distance'] ?? 0;
           _tempAmbient = (data['temp_ambient'] ?? 0.0).toDouble();
           _tempObject = (data['temp_object'] ?? 0.0).toDouble();
@@ -190,7 +245,12 @@ class _RobotControlPageState extends State<RobotControlPage> {
           _turn = data['turn'] ?? 0;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      // A few misses is normal; only flip to "offline" after several in a row.
+      if (++_statusFails >= 4 && _online && mounted) {
+        setState(() => _online = false);
+      }
+    }
   }
 
   /* ==================== MOTOR CONTROL ==================== */
@@ -387,9 +447,16 @@ class _RobotControlPageState extends State<RobotControlPage> {
                         key: const ValueKey('preview'),
                         isLive: true,
                         stream: _streamUrl,
+                        // Clean placeholder instead of a raw exception dump.
+                        error: (context, error, stack) => const Center(
+                          child: Icon(Icons.videocam_off,
+                              color: Colors.white24, size: 56),
+                        ),
                       )
                     : const SizedBox.shrink(),
               ),
+              // Friendly, actionable overlay when the robot can't be reached.
+              if (!_online) _offlineOverlay(),
               if (_isRecording)
                 Positioned(
                   top: 8,
