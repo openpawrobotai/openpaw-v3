@@ -3,7 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
 import 'constants/app_theme.dart';
-import 'screens/root_router.dart';
+import 'screens/auth_gate.dart';
 import 'services/theme_provider.dart';
 
 void main() async {
@@ -31,7 +31,7 @@ class PawMeApp extends StatelessWidget {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
     return MaterialApp(
-      title: 'PawMe',
+      title: 'OpenPaw',
       debugShowCheckedModeBanner: false,
 
       theme: AppTheme.lightTheme,
@@ -41,10 +41,8 @@ class PawMeApp extends StatelessWidget {
           ? ThemeMode.dark
           : ThemeMode.light,
 
-      // Remember the provisioned robot: RootRouter sends you straight to the
-      // live camera & controls if one is saved, else to BLE Wi-Fi setup.
-      home: const RootRouter(),
+      // AuthGate decides: signed out -> auth; signed in -> robot flow (RootRouter).
+      home: const AuthGate(),
     );
-
   }
 }
