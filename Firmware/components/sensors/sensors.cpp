@@ -79,18 +79,32 @@ static void sensors_task(void *pv)
         if (!s_temp_ok) vTaskDelay(pdMS_TO_TICKS(300));
     }
 
-    VL53L0X *vl = new VL53L0X(I2C_NUM_0);
-    vl->setBusHandle(bus);
-    vl->addDevice(400000);
+    // The VL53L0X defaults to 0x29 but the old Arduino firmware reprograms it to
+    // 0x30, and that address persists across soft resets (only a power-cycle /
+    // XSHUT restores 0x29). XSHUT isn't on a GPIO here, so detect whichever
+    // address it's actually at and talk to it there.
+    uint8_t vl_addr = 0;
+    if (i2c_master_probe(bus, 0x29, 50) == ESP_OK)      vl_addr = 0x29;
+    else if (i2c_master_probe(bus, 0x30, 50) == ESP_OK) vl_addr = 0x30;
+
+    VL53L0X *vl = nullptr;
     bool dist_ok = false;
-    for (int retry = 0; retry < 5; retry++) {
-        vTaskDelay(pdMS_TO_TICKS(100 * (retry + 1)));
-        if (vl->init()) { dist_ok = true; break; }
-        ESP_LOGW(TAG, "VL53L0X init attempt %d/5 failed", retry + 1);
+    if (vl_addr == 0) {
+        ESP_LOGW(TAG, "VL53L0X not found at 0x29 or 0x30");
+    } else {
+        ESP_LOGI(TAG, "VL53L0X present at 0x%02x", vl_addr);
+        vl = new VL53L0X(I2C_NUM_0);
+        vl->setBusHandle(bus);
+        vl->addDevice(400000, vl_addr);
+        for (int retry = 0; retry < 5; retry++) {
+            vTaskDelay(pdMS_TO_TICKS(100 * (retry + 1)));
+            if (vl->init()) { dist_ok = true; break; }
+            ESP_LOGW(TAG, "VL53L0X init attempt %d/5 failed", retry + 1);
+        }
     }
     if (dist_ok) {
         ESP_LOGI(TAG, "VL53L0X ready");
-    } else {
+    } else if (vl) {
         ESP_LOGE(TAG, "VL53L0X init failed");
         delete vl;
         vl = nullptr;

@@ -39,11 +39,15 @@ public:
     vl53l0x_dev.bus_handle = bus;
   }
 
-  /** Add device on the existing bus handle */
-  bool addDevice(uint32_t freq = 400000) {
+  /** Add device on the existing bus handle. `addr` lets callers talk to a
+   *  sensor that's already been reprogrammed away from the 0x29 default
+   *  (the VL53L0X I2C address survives soft resets, only a power-cycle/XSHUT
+   *  restores 0x29). */
+  bool addDevice(uint32_t freq = 400000, uint8_t addr = VL53L0X_I2C_ADDRESS_DEFAULT) {
+    _addr = addr;
     i2c_device_config_t dev_cfg = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = VL53L0X_I2C_ADDRESS_DEFAULT,
+        .device_address = addr,
         .scl_speed_hz = freq,
     };
     esp_err_t err = i2c_master_bus_add_device(
@@ -72,7 +76,7 @@ public:
     }
     /* device init */
     vl53l0x_dev.i2c_port_num = i2c_port;
-    vl53l0x_dev.i2c_address = VL53L0X_I2C_ADDRESS_DEFAULT;
+    vl53l0x_dev.i2c_address = _addr;
     reset();
     if (init_vl53l0x(&vl53l0x_dev) != VL53L0X_ERROR_NONE)
       return false;
@@ -270,6 +274,7 @@ public:
 protected:
   static constexpr const char *TAG = "VL53L0X";
   i2c_port_t i2c_port;
+  uint8_t _addr = VL53L0X_I2C_ADDRESS_DEFAULT;  // active I2C address (0x29 or reprogrammed)
   gpio_num_t gpio_xshut;
   gpio_num_t gpio_gpio1;
   VL53L0X_Dev_t vl53l0x_dev;
