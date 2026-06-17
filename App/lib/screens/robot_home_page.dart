@@ -1,15 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import '../constants/app_colors.dart';
 import '../constants/app_spacing.dart';
+import '../models/pet.dart';
 import '../services/robot_store.dart';
 import '../services/firmware_service.dart';
+import '../services/pet_service.dart';
 import 'robot_control_page.dart';
 import 'firmware_update_page.dart';
 import 'ble_wifi_setup_page.dart';
+import 'pet_form_screen.dart';
 
 /// Real home for the provisioned robot — live status + quick actions, replacing
 /// the old mock "Your Robots" cards. Driven by RobotStore + the robot's HTTP API.
@@ -89,6 +93,14 @@ class _RobotHomePageState extends State<RobotHomePage> {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
+            _greeting(theme),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Your pets', style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
+            _petsSection(),
+            const SizedBox(height: AppSpacing.lg),
+            Text('Your robot', style: theme.textTheme.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
             _robotCard(theme),
             const SizedBox(height: AppSpacing.md),
             _metricsRow(theme),
@@ -96,6 +108,99 @@ class _RobotHomePageState extends State<RobotHomePage> {
             Text('Quick actions', style: theme.textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
             _actionsGrid(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _greeting(ThemeData theme) {
+    final name = FirebaseAuth.instance.currentUser?.displayName?.split(' ').first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text((name != null && name.isNotEmpty) ? 'Hello, $name' : 'Hello',
+            style: theme.textTheme.displaySmall),
+        Text('Welcome back to OpenPaw', style: theme.textTheme.bodyMedium),
+      ],
+    );
+  }
+
+  Widget _petsSection() {
+    return SizedBox(
+      height: 118,
+      child: StreamBuilder<List<Pet>>(
+        stream: PetService().watchPets(),
+        builder: (context, snap) {
+          final pets = snap.data ?? const <Pet>[];
+          return ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final p in pets) _petCard(p),
+              _addPetCard(),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _petEmoji(String species) =>
+      species == 'cat' ? '🐱' : (species == 'other' ? '🐾' : '🐶');
+
+  Widget _petCard(Pet p) {
+    final theme = Theme.of(context);
+    final sub = p.ageLabel ?? (p.breed.isNotEmpty ? p.breed : p.species);
+    return GestureDetector(
+      onTap: () => _open(PetFormScreen(existing: p)),
+      child: Container(
+        width: 104,
+        margin: const EdgeInsets.only(right: AppSpacing.sm),
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: theme.cardColor,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: AppColors.primaryLight,
+              child: Text(_petEmoji(p.species), style: const TextStyle(fontSize: 22)),
+            ),
+            const SizedBox(height: 6),
+            Text(p.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium),
+            Text(sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addPetCard() {
+    return GestureDetector(
+      onTap: () => _open(const PetFormScreen()),
+      child: Container(
+        width: 104,
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.borderStrong),
+        ),
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add, color: AppColors.primary, size: 26),
+            SizedBox(height: 6),
+            Text('Add pet', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
           ],
         ),
       ),
