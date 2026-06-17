@@ -284,6 +284,29 @@ class _RobotControlPageState extends State<RobotControlPage> {
     } catch (_) {}
   }
 
+  /* ==================== EMOTIONS (RGB face) ==================== */
+
+  Future<void> _sendExpr(String name) async {
+    if (_robotIp == null) return;
+    try {
+      await http.get(Uri.parse('$_baseUrl/face?expr=$name'))
+          .timeout(const Duration(seconds: 2));
+    } catch (_) {}
+  }
+
+  Widget _emotionChip(String emoji, String label, String expr) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        avatar: Text(emoji, style: const TextStyle(fontSize: 16)),
+        label: Text(label),
+        backgroundColor: const Color(0xFF2A2A2A),
+        labelStyle: const TextStyle(color: Colors.white),
+        onPressed: () => _sendExpr(expr),
+      ),
+    );
+  }
+
   /* ==================== RECORDING ==================== */
 
   void _toggleRecording() {
@@ -562,6 +585,23 @@ class _RobotControlPageState extends State<RobotControlPage> {
                     axis: _JoystickAxis.horizontal,
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              /* Emotions row — play expressions on the RGB face */
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    _emotionChip('😊', 'Happy', 'happy'),
+                    _emotionChip('❤️', 'Love', 'heart'),
+                    _emotionChip('👀', 'Center', 'center'),
+                    _emotionChip('⬆️', 'Up', 'up'),
+                    _emotionChip('⬇️', 'Down', 'down'),
+                    _emotionChip('⬅️', 'Left', 'left'),
+                    _emotionChip('➡️', 'Right', 'right'),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               /* Record button */
