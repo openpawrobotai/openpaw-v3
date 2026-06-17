@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
+import '../services/auth_service.dart';
 import '../services/robot_store.dart';
 import '../services/theme_provider.dart';
 import 'firmware_update_page.dart';
@@ -45,11 +47,29 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final user = FirebaseAuth.instance.currentUser;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _section(theme, 'Account'),
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: AppColors.primaryLight,
+              backgroundImage:
+                  (user?.photoURL != null) ? NetworkImage(user!.photoURL!) : null,
+              child: user?.photoURL == null
+                  ? const Icon(Icons.person, color: AppColors.primary)
+                  : null,
+            ),
+            title: Text(user?.displayName?.isNotEmpty == true
+                ? user!.displayName!
+                : 'OpenPaw user'),
+            subtitle: Text(user?.email ?? ''),
+          ),
+
+          const SizedBox(height: 20),
           _section(theme, 'Robot'),
           _infoTile(Icons.pets, robot.name, robot.host),
           _navTile(Icons.system_update, 'Firmware update',
@@ -82,6 +102,12 @@ class SettingsTab extends StatelessWidget {
             leading: Icon(Icons.info_outline, color: AppColors.primary),
             title: Text('OpenPaw'),
             subtitle: Text('Home presence AI companion'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout, color: AppColors.textSecondary),
+            title: const Text('Sign out'),
+            // authStateChanges fires -> AuthGate returns to the sign-in screen.
+            onTap: () => AuthService().signOut(),
           ),
         ],
       ),

@@ -93,4 +93,28 @@ class AuthService {
   Future<void> resendVerificationEmail() async {
     await _auth.currentUser?.sendEmailVerification();
   }
+
+  /// Create an account, set the display name, send a verification email.
+  Future<UserCredential> registerWithEmail(
+      String email, String password, String name) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
+        email: email, password: password);
+    if (name.trim().isNotEmpty) {
+      await cred.user?.updateDisplayName(name.trim());
+      await cred.user?.reload();
+    }
+    await cred.user?.sendEmailVerification();
+    if (cred.user != null) await _saveUserToDatabase(cred.user!);
+    return cred;
+  }
+
+  Future<void> resetPassword(String email) =>
+      _auth.sendPasswordResetEmail(email: email);
+
+  /// Set/Update the user's display name (used by onboarding / complete-profile).
+  Future<void> updateDisplayName(String name) async {
+    await _auth.currentUser?.updateDisplayName(name.trim());
+    await _auth.currentUser?.reload();
+    if (_auth.currentUser != null) await _saveUserToDatabase(_auth.currentUser!);
+  }
 }
