@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../services/robot_store.dart';
 import 'ble_wifi_setup_page.dart';
-import 'robot_control_page.dart';
+import 'home_shell.dart';
 
-/// Picks the launch screen: if a robot was already provisioned, go straight to
-/// its live camera & controls; otherwise start the BLE Wi-Fi setup flow.
+/// Picks the launch screen: if a robot was already provisioned, open the home
+/// shell (Home / Camera / Settings); otherwise start the BLE Wi-Fi setup flow.
 class RootRouter extends StatefulWidget {
   const RootRouter({super.key});
 
@@ -26,7 +26,7 @@ class _RootRouterState extends State<RootRouter> {
         }
         final robot = snap.data;
         if (robot == null) return const BleWifiSetupPage();
-        return RobotControlPage(initialIp: robot.host, deviceId: robot.deviceId);
+        return HomeShell(robot: robot);
       },
     );
   }
