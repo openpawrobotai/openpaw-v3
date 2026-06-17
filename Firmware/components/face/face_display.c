@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "face_expressions.h"  // ported RGB expression frames (expr_joy_*)
 #include "board_i2c.h"
 #include "driver/i2c_master.h"
 #include "freertos/FreeRTOS.h"
@@ -224,6 +225,41 @@ void face_draw_eyes(const uint8_t *left_eye, const uint8_t *right_eye,
         }
     }
     face_show();
+}
+
+void face_draw_rgb_frame(const uint8_t *data)
+{
+    // The designer stores frames as x=left→right, y=top→bottom; the panel is
+    // rotated 90°, so transpose + horizontal-flip within each 8x8 eye block.
+    face_clear();
+    for (int y = 0; y < 8; y++) {
+        for (int x = 0; x < 16; x++) {
+            int i = (y * 16 + x) * 3;
+            uint8_t r = data[i], g = data[i + 1], b = data[i + 2];
+            if (r || g || b) {
+                int eye_offset = (x < 8) ? 0 : 8;
+                int lx = x - eye_offset;
+                face_set_pixel(eye_offset + y, 7 - lx, r, g, b);
+            }
+        }
+    }
+    face_show();
+}
+
+bool face_show_expression(const char *name)
+{
+    if (!name) return false;
+    const uint8_t *f = NULL;
+    if      (!strcmp(name, "center") || !strcmp(name, "neutral")) f = expr_joy_center;
+    else if (!strcmp(name, "up"))                                 f = expr_joy_up;
+    else if (!strcmp(name, "down"))                               f = expr_joy_down;
+    else if (!strcmp(name, "left"))                               f = expr_joy_left;
+    else if (!strcmp(name, "right"))                              f = expr_joy_right;
+    else if (!strcmp(name, "happy") || !strcmp(name, "bliss"))    f = expr_joy_bliss;
+    else if (!strcmp(name, "heart") || !strcmp(name, "love"))     f = expr_joy_heart;
+    if (!f) return false;
+    face_draw_rgb_frame(f);
+    return true;
 }
 
 void face_selftest(void)

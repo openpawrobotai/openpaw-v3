@@ -36,6 +36,14 @@ void face_show(void);                                             // flush both 
 void face_draw_eyes(const uint8_t *left_eye, const uint8_t *right_eye,
                     uint8_t r, uint8_t g, uint8_t b);
 
+// Draw a full 16x8 RGB frame (384 bytes, row-major (y*16+x)*3) with the eye
+// transpose/flip correction, then flush. Used by the expression frames.
+void face_draw_rgb_frame(const uint8_t *data);
+
+// Show a named expression on the face. Returns false for an unknown name.
+// Known: center/neutral, up, down, left, right, happy/bliss, heart/love.
+bool face_show_expression(const char *name);
+
 // One-shot colour proof: flash red, green, blue, then show open eyes in cyan.
 // Blocks ~1s; handy at boot to confirm the panel + RGB channels work.
 void face_selftest(void);

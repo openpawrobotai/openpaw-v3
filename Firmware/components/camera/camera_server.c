@@ -12,6 +12,7 @@
 #include "motion.h"
 #include "sensors.h"
 #include "ota_update.h"
+#include "face_display.h"
 
 static const char *TAG = "camera";
 
@@ -217,6 +218,18 @@ static esp_err_t ota_rollback_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+/* Show a named expression on the RGB face, e.g. /face?expr=heart */
+static esp_err_t face_handler(httpd_req_t *req)
+{
+    cors(req);
+    char q[64], name[24] = {0};
+    if (httpd_req_get_url_query_str(req, q, sizeof(q)) == ESP_OK) {
+        httpd_query_key_value(q, "expr", name, sizeof(name));
+    }
+    bool ok = name[0] ? face_show_expression(name) : false;
+    return httpd_resp_sendstr(req, ok ? "ok" : "unknown expr");
+}
+
 static httpd_handle_t start_httpd(uint16_t port, uint16_t ctrl_port)
 {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -253,6 +266,7 @@ void camera_server_start(void)
             { .uri = "/ota/status",   .method = HTTP_GET, .handler = ota_status_handler },
             { .uri = "/ota/update",   .method = HTTP_GET, .handler = ota_update_handler },
             { .uri = "/ota/rollback", .method = HTTP_GET, .handler = ota_rollback_handler },
+            { .uri = "/face",   .method = HTTP_GET, .handler = face_handler },
         };
         for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); i++) {
             httpd_register_uri_handler(s_web, &routes[i]);
