@@ -14,6 +14,7 @@
 #include "camera_server.h"
 #include "motion.h"
 #include "sensors.h"
+#include "face_display.h"
 
 static const char *TAG = "openpaw";
 
@@ -58,6 +59,8 @@ void app_main(void)
 
     motion_init();   // motors + laser ready before networking
     sensors_init();  // temp + distance polling (shared I2C)
+    face_init(128);  // RGB LED face (shared I2C: 0x50 + 0x5F)
+    face_selftest(); // brief R/G/B flash, then cyan open-eyes — proves the panel
     ota_update_init();
     ota_set_board(CONFIG_OPENPAW_BOARD_NAME);  // for app-triggered manifest lookups
     wifi_manager_init(on_wifi_connected, on_wifi_failed);
