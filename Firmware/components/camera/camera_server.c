@@ -61,8 +61,12 @@ static esp_err_t camera_init(void)
         .ledc_timer = LEDC_TIMER_1,    /* TIMER_0/CH0-3 are the motors */
         .ledc_channel = LEDC_CHANNEL_4,
         .pixel_format = PIXFORMAT_JPEG,
-        .frame_size = FRAMESIZE_QVGA,
-        .jpeg_quality = 12,
+        /* SVGA (800x600) over the old QVGA — 6x the detail, still smooth over
+           Wi-Fi thanks to PSRAM framebuffers + GRAB_LATEST (drops stale frames).
+           Bump to FRAMESIZE_HD/SXGA for more detail at lower fps, or VGA for
+           more fps. */
+        .frame_size = FRAMESIZE_SVGA,
+        .jpeg_quality = 10,            /* lower = better quality (was 12) */
         .fb_count = 2,
         .fb_location = CAMERA_FB_IN_PSRAM,
         .grab_mode = CAMERA_GRAB_LATEST,
@@ -71,7 +75,7 @@ static esp_err_t camera_init(void)
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "esp_camera_init failed: 0x%x (camera attached?)", err);
     } else {
-        ESP_LOGI(TAG, "Camera ready (QVGA JPEG)");
+        ESP_LOGI(TAG, "Camera ready (SVGA JPEG)");
     }
     return err;
 }
