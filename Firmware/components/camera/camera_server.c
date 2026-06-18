@@ -151,6 +151,22 @@ static esp_err_t ok_handler(httpd_req_t *req)
     return httpd_resp_sendstr(req, "ok");
 }
 
+/* Single still JPEG — used by the app for AI camera insights. */
+static esp_err_t capture_handler(httpd_req_t *req)
+{
+    cors(req);
+    camera_fb_t *fb = esp_camera_fb_get();
+    if (!fb) {
+        httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "capture failed");
+        return ESP_FAIL;
+    }
+    httpd_resp_set_type(req, "image/jpeg");
+    httpd_resp_set_hdr(req, "Content-Disposition", "inline; filename=capture.jpg");
+    esp_err_t res = httpd_resp_send(req, (const char *)fb->buf, fb->len);
+    esp_camera_fb_return(fb);
+    return res;
+}
+
 /* ==================== OTA (firmware update) ==================== */
 
 /* Current firmware version + whether a rollback target exists. */
@@ -262,6 +278,7 @@ void camera_server_start(void)
             { .uri = "/motor",  .method = HTTP_GET, .handler = motor_handler },
             { .uri = "/laser",  .method = HTTP_GET, .handler = laser_handler },
             { .uri = "/beep",   .method = HTTP_GET, .handler = ok_handler },
+            { .uri = "/capture", .method = HTTP_GET, .handler = capture_handler },
             { .uri = "/ota/info",     .method = HTTP_GET, .handler = ota_info_handler },
             { .uri = "/ota/status",   .method = HTTP_GET, .handler = ota_status_handler },
             { .uri = "/ota/update",   .method = HTTP_GET, .handler = ota_update_handler },
